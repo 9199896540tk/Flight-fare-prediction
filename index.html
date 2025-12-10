@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Flight Fare Predictor — Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#0e4798; --accent:#06b6d4; --success:#10b981;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial; margin:0; background:linear-gradient(180deg,#071026 0%, #081225 60%); color:#b7c8d8;}
+    .container{max-width:1100px;margin:28px auto;padding:24px}
+    header{display:flex;align-items:center;gap:16px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700;color:#021024}
+    h1,h2,h3{margin:0}
+    .small{font-size:12px;color:var(--muted)}
+    .muted{color:var(--muted);font-size:13px}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),#7c3aed);border:none;color:#021024;font-weight:600;cursor:pointer}
+    input,select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit;margin-bottom:12px}
+    .card{background:var(--card);border-radius:14px;padding:18px;box-shadow:0 6px 24px rgba(2,6,23,0.6)}
+    .grid{display:grid;grid-template-columns:1fr 300px;gap:20px;margin-top:18px}
+    .row{display:flex;gap:12px}
+    .row .col{flex:1}
+    .result{font-size:28px;font-weight:700;margin-top:8px;color:var(--success)}
+    .history{margin-top:12px;max-height:220px;overflow:auto}
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+    .model-summary{max-width: 300px; font-size:12px; padding:14px;}
+    @media (max-width:980px){.grid{grid-template-columns:1fr} .container{padding:14px}}
+  </style>
+</head>
+<body>
+  <!-- Login Container -->
+  <div class="container" id="loginContainer">
+    <section class="card" style="max-width:400px;margin:50px auto;">
+      <h2>Login</h2>
+      <div class="small" style="color:red" id="loginError"></div>
+      <input type="text" id="username" placeholder="Username" />
+      <input type="password" id="password" placeholder="Password" />
+      <button class="btn" id="loginBtn">Login</button>
+    </section>
+  </div>
+
+  <!-- Main App Container -->
+  <div class="container" id="appContainer" style="display:none;">
+    <header>
+      <div class="logo">✈️</div>
+      <div>
+        <h1>Flight Fare Predictor</h1>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Input Form -->
+      <section class="card">
+        <h2>Enter flight details</h2>
+        <form id="predictForm">
+          <label for="airline">Airline</label>
+          <select id="airline" required>
+            <option>Jet Airways</option><option>IndiGo</option><option>Air India</option><option>SpiceJet</option><option>Multiple carriers</option>
+            <option>GoAir</option><option>Vistara</option><option>AirAsia</option><option>TruJet</option><option>Alliance Air</option>
+            <option>Blue Dart Aviation</option><option>Zoom Air</option><option>Star Air</option><option>Akasa Air</option><option>IndiGo Regional</option>
+            <option>Air Costa</option><option>Air Carnival</option><option>Deccan 360</option><option>Jagson Airlines</option><option>Turbo Megha</option>
+          </select>
+
+          <div class="row">
+            <div class="col">
+              <label for="source">Source</label>
+              <select id="source">
+                <option>Delhi</option><option>Mumbai</option><option>Bengaluru</option><option>Kolkata</option><option>Chennai</option>
+                <option>Hyderabad</option><option>Pune</option><option>Ahmedabad</option><option>Cochin</option><option>Goa</option>
+                <option>Jaipur</option><option>Lucknow</option><option>Trivandrum</option><option>Guwahati</option><option>Dehradun</option>
+                <option>Indore</option><option>Bhubaneswar</option><option>Coimbatore</option><option>Vadodara</option><option>Raipur</option>
+                <option>Nagpur</option><option>Amritsar</option><option>Ludhiana</option><option>Jammu</option>
+              </select>
+            </div>
+            <div class="col">
+              <label for="destination">Destination</label>
+              <select id="destination">
+                <option>Bengaluru</option><option>Delhi</option><option>Mumbai</option><option>Kolkata</option><option>Hyderabad</option>
+                <option>Chennai</option><option>Pune</option><option>Ahmedabad</option><option>Cochin</option><option>Goa</option>
+                <option>Jaipur</option><option>Lucknow</option><option>Trivandrum</option><option>Guwahati</option><option>Dehradun</option>
+                <option>Indore</option><option>Bhubaneswar</option><option>Coimbatore</option><option>Vadodara</option><option>Raipur</option>
+                <option>Nagpur</option><option>Amritsar</option><option>Ludhiana</option><option>Jammu</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col">
+              <label for="departure">Departure date</label>
+              <input id="departure" type="date" required />
+            </div>
+            <div class="col">
+              <label for="stops">Stops</label>
+              <select id="stops"><option value="0">Non-stop</option><option value="1">1 stop</option><option value="2">2 stops</option></select>
+            </div>
+          </div>
+
+          <label for="duration">Duration (hours)</label>
+          <input id="duration" type="number" step="0.1" min="0.5" value="2" />
+
+          <div style="display:flex;gap:10px;align-items:center;margin-top:8px">
+            <button type="button" class="btn" id="predictBtn">Predict Fare</button>
+            <button type="button" id="resetBtn" style="background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:10px;color:var(--muted)">Reset</button>
+          </div>
+        </form>
+
+        <div style="margin-top:18px">
+          <div class="small">Predicted fare</div>
+          <div id="fareResult" class="result">—</div>
+          <div class="muted">Model: client-side demo</div>
+        </div>
+
+        <div class="history card" style="margin-top:14px;padding:10px;background:rgba(255,255,255,0.02)">
+          <div class="small" style="margin-bottom:6px">Recent predictions</div>
+          <div id="historyList"></div>
+        </div>
+      </section>
+
+      <!-- Right: Smaller Model Info -->
+      <aside class="card model-summary">
+        <h3>Model summary</h3>
+        <dl class="small" style="margin-top:12px">
+          <dt><strong>Inputs</strong></dt>
+          <dd>Airline, Source, Destination, Departure date, Stops, Duration</dd>
+          <dt style="margin-top:8px"><strong>Output</strong></dt>
+          <dd>Predicted fare (INR)</dd>
+        </dl>
+        <div style="margin-top:12px">
+          <canvas id="featureChart" height="180"></canvas>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="exportBtn">Export History</button>
+          <button id="sampleApiBtn" style="padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--muted)">Sample API call</button>
+        </div>
+      </aside>
+    </div>
+
+    <footer></footer>
+  </div>
+
+  <script>
+    // Login
+    const loginContainer = document.getElementById('loginContainer');
+    const appContainer = document.getElementById('appContainer');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginError = document.getElementById('loginError');
+    const users = { 'pankaj123':'pankaj', 'user2':'pass2' };
+    loginBtn.addEventListener('click', ()=>{
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      if(users[username] && users[username] === password){
+        loginContainer.style.display = 'none';
+        appContainer.style.display = 'block';
+      } else {
+        loginError.textContent = 'Invalid username or password';
+      }
+    });
+
+    // Flight Predictor
+    const airlineMap = { 'Jet Airways':0.12, 'IndiGo':0.05, 'Air India':0.08, 'SpiceJet':0.03, 'Multiple carriers':0.10, 'GoAir':0.04, 'Vistara':0.05, 'AirAsia':0.03, 'TruJet':0.02, 'Alliance Air':0.025, 'Blue Dart Aviation':0.02, 'Zoom Air':0.015, 'Star Air':0.02, 'Akasa Air':0.03, 'IndiGo Regional':0.01, 'Air Costa':0.015, 'Air Carnival':0.015, 'Deccan 360':0.01, 'Jagson Airlines':0.01, 'Turbo Megha':0.01 };
+    const sourceMap = {}; const destMap = {};
+    const cities = ['Delhi','Mumbai','Bengaluru','Kolkata','Chennai','Hyderabad','Pune','Ahmedabad','Cochin','Goa','Jaipur','Lucknow','Trivandrum','Guwahati','Dehradun','Indore','Bhubaneswar','Coimbatore','Vadodara','Raipur','Nagpur','Amritsar','Ludhiana','Jammu'];
+    cities.forEach(c=>{ sourceMap[c]=0.03; destMap[c]=0.03; });
+
+    function demoPredict(features){
+      let base = 2500;
+      const a = airlineMap[features.airline] || 0.06;
+      const r = (sourceMap[features.source] || 0.03) + (destMap[features.destination] || 0.03);
+      const dep = new Date(features.departure);
+      const dateFactor = (dep.getDay() === 0 || dep.getDay() === 6)? 1.08:1.00;
+      const stopsPenalty = 1 + (0.18 * Number(features.stops));
+      const durFactor = 1 + (Number(features.duration)*0.02);
+      let fare = base * (1+a+r)*dateFactor*stopsPenalty*durFactor;
+      fare *= (1 + (Math.random()-0.5)*0.06);
+      return Math.round(fare);
+    }
+
+    const form = document.getElementById('predictForm');
+    const predictBtn = document.getElementById('predictBtn');
+    const fareResult = document.getElementById('fareResult');
+    const historyList = document.getElementById('historyList');
+    const resetBtn = document.getElementById('resetBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const sampleApiBtn = document.getElementById('sampleApiBtn');
+    let history = [];
+
+    function getFormFeatures(){
+      return {
+        airline: document.getElementById('airline').value,
+        source: document.getElementById('source').value,
+        destination: document.getElementById('destination').value,
+        departure: document.getElementById('departure').value || new Date().toISOString().slice(0,10),
+        stops: document.getElementById('stops').value,
+        duration: document.getElementById('duration').value || 2
+      }
+    }
+
+    predictBtn.addEventListener('click', ()=>{
+      const f = getFormFeatures();
+      if(!f.departure){ alert('Pick a departure date'); return; }
+      const predicted = demoPredict(f);
+      fareResult.textContent = '₹ ' + predicted.toLocaleString('en-IN');
+      history.unshift({...f, predicted});
+      if(history.length>12) history.pop();
+      renderHistory();
+      updateChart();
+    });
+
+    resetBtn.addEventListener('click', ()=>{ form.reset(); fareResult.textContent = '—'; });
+
+    function renderHistory(){
+      if(history.length===0){ historyList.innerHTML = '<div class="small muted">No predictions yet</div>'; return; }
+      historyList.innerHTML = history.map(h=> `<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.02)"><strong>₹ ${h.predicted.toLocaleString('en-IN')}</strong> <span class="small" style="color:var(--muted)"> — ${h.airline} • ${h.source}→${h.destination} • ${h.stops} stops • ${h.departure}</span></div>`).join('');
+    }
+
+    exportBtn.addEventListener('click', ()=>{
+      if(history.length===0){ alert('No history to export'); return; }
+      const csv = ['airline,source,destination,departure,stops,duration,predicted', ...history.map(h=> `${h.airline},${h.source},${h.destination},${h.departure},${h.stops},${h.duration},${h.predicted}`)].join('\n');
+      const blob = new Blob([csv],{type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'predictions.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    sampleApiBtn.addEventListener('click', ()=>{ alert('Sample API call: POST /predict'); });
+
+    const ctx = document.getElementById('featureChart').getContext('2d');
+    const chart = new Chart(ctx, { type:'bar', data:{labels:[],datasets:[{label:'Predicted Fare',data:[]}]}, options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+
+    function updateChart(){
+      const recent = history.slice(0,6).reverse();
+      chart.data.labels = recent.map(r=> r.source+'→'+r.destination);
+      chart.data.datasets[0].data = recent.map(r=> r.predicted);
+      chart.update();
+    }
+
+    window.addEventListener('load', ()=>{
+      document.getElementById('departure').value = new Date().toISOString().slice(0,10);
+      const sample = { airline:'IndiGo', source:'Delhi', destination:'Bengaluru', departure:document.getElementById('departure').value, stops:0, duration:2.5 };
+      history.push({...sample, predicted: demoPredict(sample)});
+      renderHistory(); updateChart();
+    });
+  </script>
+</body>
+</html>
